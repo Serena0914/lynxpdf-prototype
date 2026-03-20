@@ -1,0 +1,3433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LynxPDF v1.6 交互原型</title>
+  <style>
+    :root {
+      --bg: #dfe5ec;
+      --window: #ffffff;
+      --panel: #ffffff;
+      --panel-soft: #f8fafc;
+      --line: #dde4ee;
+      --line-strong: #cfd8e6;
+      --text: #1f2937;
+      --muted: #667085;
+      --brand: #2962f2;
+      --brand-soft: #e8efff;
+      --success: #1d9d64;
+      --shadow: 0 28px 60px rgba(15, 23, 42, 0.14);
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --font: "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #e8edf3 0%, #dbe2ea 100%);
+      color: var(--text);
+      font-family: var(--font);
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .shell {
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .window {
+      min-height: calc(100vh - 40px);
+      background: var(--window);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: 54px minmax(0, 1fr);
+    }
+
+    .window-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 18px;
+      background: rgba(255, 255, 255, 0.86);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #c9d3e1;
+    }
+
+    .doc-tabs {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      overflow: hidden;
+    }
+
+    .doc-tab {
+      height: 34px;
+      max-width: 240px;
+      padding: 0 10px;
+      border-radius: 8px 8px 0 0;
+      background: var(--window);
+      border: 1px solid var(--line);
+      border-bottom: none;
+      font-size: 13px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .doc-tab.home-tab {
+      padding: 0 12px;
+      color: var(--muted);
+    }
+
+    .doc-tab.active { background: #fff; color: var(--brand); }
+
+    .tab-close {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-close:hover { background: #e0e5ee; color: var(--text); }
+
+    .tab-add-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-bottom: 2px;
+    }
+
+    .window-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wintool-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .avatar-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1.5px solid #c9d0dc;
+      color: #2962f2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+    }
+
+    .rail {
+      display: none;
+      background: linear-gradient(180deg, #eef2f7 0%, #e6ebf2 100%);
+      border-right: 1px solid var(--line);
+      padding: 16px 0;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #1c4ad9, #5d84ff);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .rail-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .rail-btn.active {
+      background: #fff;
+      border-color: var(--line);
+      color: var(--brand);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    .rail-spacer {
+      flex: 1;
+    }
+
+    .content {
+      min-width: 0;
+      padding: 18px;
+      overflow: auto;
+    }
+
+    .page {
+      display: grid;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .page-title h1,
+    .page-title h2 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .page-title p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .toolbar,
+    .action-row,
+    .tabs,
+    .view-toggle,
+    .doc-meta,
+    .folder-meta,
+    .workspace-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chip,
+    .tab,
+    .toggle,
+    .small-btn,
+    .tool-pill,
+    .tag {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .tab.active,
+    .toggle.active,
+    .tool-pill.active {
+      color: var(--brand);
+      background: var(--brand-soft);
+      border-color: #cfdbff;
+    }
+
+    .tab:hover,
+    .toggle:hover,
+    .small-btn:hover,
+    .tile:hover,
+    .quick-card:hover,
+    .doc-card:hover,
+    .folder-card:hover,
+    .tool-card:hover {
+      transform: translateY(-1px);
+    }
+
+    .panel,
+    .tile,
+    .quick-card,
+    .doc-card,
+    .folder-card,
+    .side-card,
+    .tool-card,
+    .task-card,
+    .result-card,
+    .summary-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.04);
+    }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 0.92fr) minmax(420px, 1.08fr);
+      gap: 16px;
+    }
+
+    .home-frame {
+      display: grid;
+      grid-template-columns: 188px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .home-left,
+    .home-right {
+      display: grid;
+      gap: 10px;
+    }
+
+    .home-left {
+      align-content: start;
+      padding-top: 4px;
+    }
+
+    .home-main-panel {
+      padding: 0;
+      display: grid;
+      gap: 20px;
+    }
+
+    .home-stack,
+    .home-main,
+    .tool-grid,
+    .doc-grid,
+    .folder-list,
+    .config-stack,
+    .task-list,
+    .result-list,
+    .tool-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .open-panel {
+      min-height: 220px;
+      display: grid;
+      align-content: space-between;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    }
+
+    .home-open-btn,
+    .home-create-btn {
+      width: 100%;
+      height: 40px;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 160ms ease;
+    }
+
+    .home-open-btn {
+      background: var(--brand);
+      border: 1px solid transparent;
+      color: #fff;
+    }
+
+    .home-open-btn:hover {
+      background: #1a52e8;
+    }
+
+    .home-create-btn {
+      background: #fff;
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .home-create-btn:hover {
+      background: #f8fafc;
+    }
+
+    .home-recent-panel {
+      min-height: 300px;
+      align-content: start;
+    }
+
+    .open-header,
+    .section-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .open-title h3,
+    .section-title h3,
+    .workspace-side h3,
+    .task-card h3,
+    .result-card h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .open-title p,
+    .section-title p,
+    .workspace-side p,
+    .task-card p,
+    .result-card p,
+    .card-copy,
+    .mini-copy {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .dropzone {
+      min-height: 108px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 16px;
+      background: var(--panel-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #7b8798;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .primary,
+    .secondary {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--line);
+    }
+
+    .create-grid,
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .home-action-panel {
+      padding: 0;
+    }
+
+    .home-action-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .home-action-head h3,
+    .home-side-head h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .home-side-panel {
+      padding: 0;
+      display: grid;
+      gap: 12px;
+    }
+
+    .home-recent-panel {
+      min-height: 420px;
+      align-content: start;
+    }
+
+    .recent-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+    }
+
+    .recent-tab {
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .recent-tab.active {
+      background: #fff;
+      color: var(--brand);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    .home-side-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tile,
+    .quick-card,
+    .doc-card,
+    .folder-card,
+    .tool-card {
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+
+    .tile strong,
+    .quick-card strong,
+    .doc-card strong,
+    .folder-card strong,
+    .tool-card strong,
+    .task-card strong,
+    .result-card strong,
+    .summary-card strong,
+    .side-card strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .tile.active,
+    .quick-card.active,
+    .tool-card.active,
+    .doc-card.active {
+      border-color: #c8d7ff;
+      background: linear-gradient(180deg, #f9fbff 0%, #eef4ff 100%);
+    }
+
+    .tile {
+      min-height: 72px;
+      padding: 12px 10px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      display: grid;
+      align-content: center;
+      gap: 4px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .quick-card {
+      padding: 14px;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.05);
+      transition: 160ms ease;
+      position: relative;
+    }
+
+    .quick-card:hover { box-shadow: 0 4px 14px rgba(15,23,42,0.10); transform: translateY(-1px); }
+
+    .qc-icon {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .qc-icon svg { width: 22px; height: 22px; }
+
+    .qc-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .qc-body strong {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      margin: 0 0 3px;
+      line-height: 1.3;
+      color: var(--text);
+    }
+
+    .qc-body p {
+      margin: 0;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .qc-badge {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #22c55e;
+      color: #fff;
+      line-height: 1.5;
+      flex-shrink: 0;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    /* Collapsed quick tools */
+    .quick-grid.collapsed {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .quick-grid.collapsed .quick-card {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 10px 6px;
+      gap: 7px;
+    }
+
+    .quick-grid.collapsed .qc-body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .quick-grid.collapsed .qc-body p { display: none; }
+
+    .quick-grid.collapsed .qc-body strong {
+      font-size: 12px;
+      justify-content: center;
+    }
+
+    /* Head action buttons (collapse + settings) */
+    .ha-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ha-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .ha-btn:hover { background: var(--line); color: var(--text); }
+    .ha-btn.active { background: var(--brand-soft); color: var(--brand); border-color: #cfdbff; }
+
+    /* Notification bell */
+    .bell-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .bell-btn:hover { background: var(--line); }
+
+    /* Profile popup */
+    .profile-popup {
+      position: fixed;
+      top: 62px;
+      right: 22px;
+      width: 240px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 16px 52px rgba(15,23,42,0.20);
+      z-index: 1000;
+      overflow: hidden;
+    }
+
+    .profile-popup-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .profile-avatar-lg {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: 999px;
+      background: #fff;
+      border: 1.5px solid #c9d0dc;
+      color: #2962f2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .profile-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .profile-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .profile-name { font-size: 14px; font-weight: 700; color: var(--text); }
+    .profile-role {
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--line);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+
+    .profile-plan {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2962f2, #7ba3ff);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      width: fit-content;
+    }
+
+    .profile-email {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .profile-popup-body { padding: 6px 0; }
+
+    .profile-item {
+      height: 40px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .profile-item:hover { background: var(--line); }
+    .profile-item.danger { color: #ef4444; }
+
+    /* Tools manage modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,0.38);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-box {
+      width: 660px;
+      max-width: 96vw;
+      max-height: 90vh;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 24px 80px rgba(15,23,42,0.24);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-head {
+      padding: 18px 20px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .modal-head h3 { margin: 0; font-size: 16px; font-weight: 700; }
+
+    .modal-close {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      font-size: 18px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .modal-close:hover { background: var(--line); }
+
+    .modal-scroll { overflow-y: auto; flex: 1; padding: 16px 20px 20px; }
+
+    /* Hint bar */
+    .mt-hint {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #f4f6f9;
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .mt-hint-i {
+      width: 18px; height: 18px;
+      border-radius: 999px;
+      background: #c8d0e0;
+      color: #8896b0;
+      font-size: 11px;
+      font-style: italic;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Pinned zone — blue/lavender background */
+    .mt-pinned-zone {
+      background: #e8ecfd;
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+      min-height: 80px;
+      transition: background 140ms;
+      align-content: start;
+    }
+
+    .mt-pinned-zone.drag-over { background: #d5dcfb; }
+
+    /* Available zone — below */
+    .mt-avail-zone {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    /* Unified tool card */
+    .mt-tool-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 8px 9px 10px;
+      border-radius: 12px;
+      border: 1.5px solid #bec9f4;
+      background: #eef1ff;
+      cursor: grab;
+      user-select: none;
+      position: relative;
+      transition: box-shadow 100ms, opacity 100ms;
+      min-width: 0;
+    }
+
+    .mt-tool-card.available {
+      background: #fff;
+      border-color: #dde3ed;
+    }
+
+    .mt-tool-card:active { cursor: grabbing; }
+    .mt-tool-card.dragging { opacity: 0.35; }
+    .mt-tool-card.drag-target { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(41,98,242,0.18); }
+
+    .mt-tool-icon {
+      width: 38px; height: 38px;
+      border-radius: 999px;
+      color: #fff;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .mt-tool-icon svg { width: 20px; height: 20px; }
+
+    .mt-tool-name {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .mt-tool-badge {
+      position: absolute;
+      top: -7px;
+      right: 7px;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #22c55e;
+      color: #fff;
+      letter-spacing: 0.2px;
+      pointer-events: none;
+    }
+
+    .mt-drag-handle {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      opacity: 0.45;
+    }
+
+    .modal-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .doc-grid.thumbnail {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 14px;
+    }
+
+    .doc-grid.list {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    /* thumbnail card */
+    .doc-card {
+      padding: 10px;
+      border-radius: 12px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .doc-card strong {
+      display: block;
+      font-size: 12px;
+      margin: 0 0 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    /* list row */
+    .doc-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 4px;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      border-radius: 0;
+      background: transparent;
+      border-left: none;
+      border-top: none;
+      border-right: none;
+      box-shadow: none;
+      min-width: 0;
+    }
+
+    .doc-row:first-child {
+      border-top: 1px solid var(--line);
+    }
+
+    .doc-row:hover { background: #f4f7fc; border-radius: 8px; }
+
+    .doc-row-thumb {
+      width: 36px;
+      height: 44px;
+      flex: 0 0 36px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff 0%, #f0f4fb 100%);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .doc-row-thumb.blue {
+      background: linear-gradient(180deg, #2050d4 0%, #5c82fb 100%);
+      border-color: #3d66d7;
+    }
+
+    .doc-row-thumb.green {
+      background: linear-gradient(180deg, #1a7a4e 0%, #27ae60 100%);
+      border-color: #1e8c56;
+    }
+
+    .doc-row-thumb::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      right: 4px;
+      top: 7px;
+      height: 2px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.6);
+      box-shadow: 0 5px 0 rgba(255,255,255,0.4), 0 10px 0 rgba(255,255,255,0.25);
+    }
+
+    .doc-row-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .doc-row-date {
+      flex: 0 0 140px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .doc-row-size {
+      flex: 0 0 68px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .doc-row-more {
+      flex: 0 0 24px;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .doc-row-more:hover { background: var(--line); }
+
+    .doc-preview {
+      height: 160px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff 0%, #f2f5fa 100%);
+      margin-bottom: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .doc-preview::before {
+      content: "";
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 18px;
+      height: 3px;
+      border-radius: 999px;
+      background: #d8e2f1;
+      box-shadow: 0 12px 0 #e4ebf6, 0 24px 0 #edf2f9;
+    }
+
+    .doc-preview.blue {
+      background: linear-gradient(180deg, #2050d4 0%, #5c82fb 100%);
+      border-color: #3d66d7;
+    }
+
+    .doc-preview.blue::before {
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 12px 0 rgba(255, 255, 255, 0.48), 0 24px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    .doc-preview.green {
+      background: linear-gradient(180deg, #1a7a4e 0%, #27ae60 100%);
+      border-color: #1e8c56;
+    }
+
+    .doc-preview.green::before {
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 12px 0 rgba(255, 255, 255, 0.48), 0 24px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    .folder-icon {
+      width: 44px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #f4d486 0%, #dfb44a 100%);
+      margin-bottom: 12px;
+    }
+
+    .folder-thumb-large {
+      width: 80px;
+      height: 66px;
+      flex-shrink: 0;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 66'%3E%3Crect x='0' y='10' width='80' height='56' rx='6' fill='%23f0b429'/%3E%3Crect x='0' y='10' width='80' height='56' rx='6' fill='%23f0c040'/%3E%3Crect x='0' y='6' width='34' height='14' rx='4' fill='%23f0c040'/%3E%3Crect x='0' y='6' width='34' height='10' rx='4' fill='%23f5d060'/%3E%3Crect x='0' y='10' width='80' height='52' rx='6' fill='%23f5c842'/%3E%3C/svg%3E") center/contain no-repeat;
+    }
+
+    .folder-card-thumb {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 8px 10px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: 160ms ease;
+      min-width: 0;
+    }
+
+    .folder-card-thumb:hover { background: #f0f4fc; border-color: var(--line); }
+
+    .folder-card-thumb span {
+      font-size: 11px;
+      color: var(--text);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .folder-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 4px;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      min-width: 0;
+    }
+
+    .folder-row:first-child { border-top: 1px solid var(--line); }
+    .folder-row:hover { background: #f4f7fc; border-radius: 6px; }
+
+    .folder-row-icon {
+      width: 28px;
+      height: 23px;
+      flex-shrink: 0;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 23'%3E%3Crect x='0' y='3' width='28' height='20' rx='3' fill='%23f5c842'/%3E%3Crect x='0' y='2' width='12' height='6' rx='2' fill='%23f5d060'/%3E%3Crect x='0' y='3' width='28' height='19' rx='3' fill='%23f5c842'/%3E%3C/svg%3E") center/contain no-repeat;
+    }
+
+    .folder-row-name {
+      flex: 1;
+      min-width: 0;
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .folder-list.thumbnail {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+      gap: 4px;
+    }
+
+    .folder-list.list-mode {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    .folder-empty {
+      min-height: 176px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #fbfcfe 0%, #f5f8fc 100%);
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+      padding: 20px;
+    }
+
+    .folder-row {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .folder-thumb {
+      height: 100px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff 0%, #f3f6fb 100%);
+      margin-bottom: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .folder-thumb::before {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 18px;
+      height: 3px;
+      border-radius: 999px;
+      background: #d8e2f1;
+      box-shadow: 0 12px 0 #e4ebf6, 0 24px 0 #edf2f9;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr);
+      row-gap: 10px;
+      column-gap: 12px;
+      margin-top: 14px;
+      font-size: 13px;
+    }
+
+    .meta-grid div:nth-child(odd) {
+      color: var(--muted);
+    }
+
+    .workspace-layout,
+    .config-layout,
+    .task-layout,
+    .result-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 296px;
+      gap: 16px;
+    }
+
+    .workspace-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* ===== WORKSPACE EDITOR (v2) ===== */
+    .ws-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .ws-module-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+      padding: 0 16px;
+      flex-shrink: 0;
+    }
+
+    .ws-tabs {
+      display: flex;
+      align-items: center;
+    }
+
+    .ws-tab {
+      height: 44px;
+      padding: 0 15px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      position: relative;
+      font: inherit;
+      white-space: nowrap;
+    }
+
+    .ws-tab.active {
+      color: var(--brand);
+      font-weight: 700;
+    }
+
+    .ws-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 2px;
+      background: var(--brand);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .ws-module-acts {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ws-act-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .ws-tool-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 16px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fafbfd 0%, #f4f7fb 100%);
+      flex-shrink: 0;
+    }
+
+    .ws-tool-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--line);
+      margin: 0 4px;
+    }
+
+    .ws-tool-btn {
+      height: 32px;
+      min-width: 32px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: inherit;
+    }
+
+    .ws-tool-btn:hover { background: var(--line); }
+    .ws-tool-btn.active { background: var(--brand-soft); color: var(--brand); border-color: #cfdbff; }
+    .ws-tool-btn.yellow { background: rgba(255,221,87,0.25); border-color: rgba(200,160,0,0.25); color: #7a5d00; }
+    .ws-tool-btn.red-t { color: #e53935; }
+    .ws-tool-btn.blue-t { color: var(--brand); }
+    .ws-tool-btn.stroke-t { color: #888; letter-spacing: -1px; }
+
+    .ws-body {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .ws-icon-rail {
+      width: 42px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--line);
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0;
+      gap: 4px;
+    }
+
+    .ws-icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .ws-icon-btn.active { background: var(--brand-soft); color: var(--brand); }
+    .ws-icon-btn:hover { background: var(--line); color: var(--text); }
+
+    .ws-thumb-panel {
+      width: 176px;
+      flex-shrink: 0;
+      border-right: 1px solid var(--line);
+      background: #f8fafc;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ws-thumb-head {
+      padding: 10px 12px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      background: #f0f3f8;
+    }
+
+    .ws-thumb-item {
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ws-thumb-item.active .ws-thumb-img {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 2px rgba(41,98,242,0.2);
+    }
+
+    .ws-thumb-img {
+      width: 140px;
+      height: 186px;
+      border-radius: 4px;
+      border: 2px solid var(--line);
+      background: #fff;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ws-thumb-img::before {
+      content: "";
+      position: absolute;
+      left: 14px; right: 14px; top: 18px;
+      height: 3px;
+      border-radius: 999px;
+      background: #dce5f0;
+      box-shadow:
+        0 10px 0 #e6edf8,
+        0 20px 0 #edf2fa,
+        0 30px 0 #edf2fa,
+        0 40px 0 #e2eaf5,
+        0 50px 0 #edf2fa,
+        0 60px 0 #dce5f0,
+        0 70px 0 #e6edf8,
+        0 80px 0 #e6edf8;
+    }
+
+    .ws-thumb-num {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .ws-thumb-item.active .ws-thumb-num {
+      color: var(--brand);
+      font-weight: 700;
+    }
+
+    .ws-canvas {
+      flex: 1;
+      min-width: 0;
+      background: #e0e4ea;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 48px 60px;
+      gap: 24px;
+    }
+
+    .ws-page {
+      background: #fff;
+      width: 100%;
+      max-width: 740px;
+      min-height: 960px;
+      border-radius: 2px;
+      box-shadow: 0 6px 36px rgba(12,20,44,0.22);
+      padding: 64px 72px;
+      position: relative;
+    }
+
+    .ws-page-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #111;
+      margin-bottom: 18px;
+    }
+
+    .ws-page-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .ws-line {
+      height: 8px;
+      border-radius: 999px;
+      background: #dce7f4;
+    }
+
+    .ws-line.h {
+      background: rgba(255,221,87,0.5);
+      height: 11px;
+      border-radius: 4px;
+    }
+
+    .ws-page-fig {
+      width: 100%;
+      height: 260px;
+      border-radius: 10px;
+      border: 1px solid #dce5f0;
+      background: linear-gradient(145deg, #f4f8ff 0%, #e8eefa 100%);
+      margin: 22px 0;
+      position: relative;
+    }
+
+    .ws-page-fig::after {
+      content: "";
+      position: absolute;
+      left: 20%; right: 20%; top: 18%; bottom: 18%;
+      border-radius: 8px;
+      border: 1.5px dashed #c4d0e8;
+    }
+
+    .ws-sub-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111;
+      margin: 16px 0 8px;
+    }
+
+    .ws-statusbar {
+      flex-shrink: 0;
+      height: 32px;
+      border-top: 1px solid var(--line);
+      background: #fafbfd;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .ws-status-left, .ws-status-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ws-page-nav {
+      position: absolute;
+      left: 228px;
+      bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .ws-pn-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      pointer-events: all;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+
+    .ws-pn-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 3px 8px;
+      pointer-events: none;
+    }
+
+    .ws-pn-total {
+      font-size: 11px;
+      color: var(--muted);
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 2px 7px;
+    }
+
+    .editor {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      background: #f4f7fb;
+    }
+
+    .editor-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .editor-toolbar {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fbfcfe 0%, #f4f7fb 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .editor-tools,
+    .statusbar,
+    .inspector-grid,
+    .selection-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn,
+    .tool-switch,
+    .status-pill {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .tool-switch.active,
+    .status-pill.active {
+      background: var(--brand-soft);
+      color: var(--brand);
+      border-color: #cfdbff;
+    }
+
+    .editor-body {
+      display: grid;
+      grid-template-columns: 58px 168px minmax(0, 1fr);
+      min-height: 620px;
+    }
+
+    .editor-rail,
+    .thumbs,
+    .workspace-side {
+      background: #f8fafc;
+    }
+
+    .editor-rail {
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 0;
+    }
+
+    .editor-rail span {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+    }
+
+    .thumbs {
+      border-right: 1px solid var(--line);
+      padding: 14px;
+    }
+
+    .thumbs h4,
+    .workspace-side h4 {
+      margin: 0 0 12px;
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .thumb {
+      height: 132px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+      margin-bottom: 12px;
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .thumb.active {
+      border-color: #98b3ff;
+      box-shadow: 0 0 0 2px rgba(41, 98, 242, 0.12);
+    }
+
+    .thumb-label {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .thumb-meta {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .thumb-paper,
+    .paper {
+      border-radius: 10px;
+      border: 1px solid #e4e9f1;
+      background: linear-gradient(180deg, #fff 0%, #f6f8fb 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .thumb-paper {
+      height: calc(100% - 22px);
+    }
+
+    .thumb-paper::before,
+    .paper::before,
+    .paper::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      height: 3px;
+      border-radius: 999px;
+      background: #d7e1ef;
+    }
+
+    .thumb-paper::before,
+    .paper::before {
+      top: 16px;
+      box-shadow: 0 12px 0 #e7edf6, 0 24px 0 #eef2f8;
+    }
+
+    .canvas {
+      padding: 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 282px;
+      gap: 18px;
+      background: linear-gradient(180deg, #eef2f7 0%, #e4e9f0 100%);
+    }
+
+    .paper-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    .paper {
+      width: 392px;
+      min-height: 520px;
+      padding: 40px 30px;
+      box-shadow: 0 20px 44px rgba(15, 23, 42, 0.16);
+      background: #fff;
+      position: relative;
+    }
+
+    .paper::after {
+      top: 96px;
+      right: 120px;
+      left: 56px;
+      height: 14px;
+      border-radius: 6px;
+      background: rgba(255, 221, 87, 0.55);
+      box-shadow: none;
+    }
+
+    .paper-line {
+      height: 8px;
+      border-radius: 999px;
+      background: #dbe4f2;
+      margin-bottom: 10px;
+    }
+
+    .paper-line.strong {
+      height: 11px;
+      background: #bfd1f2;
+    }
+
+    .paper-figure {
+      height: 180px;
+      margin-top: 26px;
+      border-radius: 14px;
+      border: 1px solid #dce4ef;
+      background: linear-gradient(135deg, #f9fbff 0%, #eef4ff 100%);
+      position: relative;
+    }
+
+    .selection-box {
+      position: absolute;
+      left: 54px;
+      right: 68px;
+      top: 162px;
+      height: 118px;
+      border: 2px solid #2b62f1;
+      border-radius: 8px;
+      box-shadow: 0 0 0 4px rgba(41, 98, 242, 0.1);
+      background: rgba(43, 98, 241, 0.03);
+    }
+
+    .selection-box::before,
+    .selection-box::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #2b62f1;
+      top: -6px;
+    }
+
+    .selection-box::before {
+      left: -6px;
+    }
+
+    .selection-box::after {
+      right: -6px;
+    }
+
+    .comment-bubble {
+      position: absolute;
+      right: 22px;
+      top: 148px;
+      min-width: 108px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #fff7cf;
+      border: 1px solid #efd978;
+      color: #7b5a00;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(123, 90, 0, 0.12);
+    }
+
+    .statusbar {
+      padding: 10px 14px;
+      border-top: 1px solid var(--line);
+      background: #fff;
+      justify-content: space-between;
+    }
+
+    .statusbar .status-pill {
+      height: 28px;
+      border-radius: 999px;
+    }
+
+    .paper-figure::after {
+      content: attr(data-label);
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+      width: 62px;
+      height: 62px;
+      border-radius: 999px;
+      background: var(--brand);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .workspace-side {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #f7f9fc 100%);
+      display: grid;
+      align-content: start;
+      gap: 14px;
+    }
+
+    .inspector-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .inspector-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inspector-title strong {
+      margin: 0;
+      font-size: 13px;
+    }
+
+    .property-row {
+      display: grid;
+      grid-template-columns: 80px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .home-minor-link {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .property-row span:first-child {
+      color: var(--muted);
+    }
+
+    .property-field {
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #f8fafc;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .home-note {
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid #d9e3f4;
+      background: linear-gradient(180deg, #f8fbff 0%, #eef4ff 100%);
+    }
+
+    .home-note strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .summary-card {
+      background: linear-gradient(180deg, #f8fbff 0%, #eef3ff 100%);
+      border-color: #d6e1fb;
+    }
+
+    .step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+    }
+
+    .step-index {
+      width: 28px;
+      height: 28px;
+      flex: 0 0 28px;
+      border-radius: 999px;
+      background: var(--brand-soft);
+      color: var(--brand);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .progress {
+      height: 12px;
+      border-radius: 999px;
+      background: #e6ebf3;
+      overflow: hidden;
+      margin: 12px 0 10px;
+    }
+
+    .progress span {
+      display: block;
+      height: 100%;
+      width: 72%;
+      background: linear-gradient(90deg, #2458e8 0%, #81a1ff 100%);
+    }
+
+    .banner {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    .banner.info {
+      background: rgba(41, 98, 242, 0.08);
+      color: var(--brand);
+      border-color: rgba(41, 98, 242, 0.14);
+    }
+
+    .banner.success {
+      background: rgba(29, 157, 100, 0.12);
+      color: var(--success);
+      border-color: rgba(29, 157, 100, 0.18);
+    }
+
+    .result-preview {
+      min-height: 240px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff 0%, #f7f9fc 100%);
+      padding: 16px;
+      position: relative;
+    }
+
+    .result-preview::after {
+      content: "READY";
+      position: absolute;
+      right: 18px;
+      top: 18px;
+      width: 60px;
+      height: 60px;
+      border-radius: 999px;
+      background: rgba(29, 157, 100, 0.12);
+      color: var(--success);
+      border: 1px solid rgba(29, 157, 100, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .preview-line {
+      height: 8px;
+      border-radius: 999px;
+      background: #dbe4f2;
+      margin-bottom: 10px;
+    }
+
+    .preview-line.strong {
+      height: 11px;
+      background: #bfd1f2;
+      width: 34%;
+    }
+
+    @media (max-width: 1320px) {
+      .home-frame,
+      .home-grid,
+      .workspace-layout,
+      .config-layout,
+      .task-layout,
+      .result-layout,
+      .canvas {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 1080px) {
+      .app,
+      .create-grid,
+      .quick-grid,
+      .doc-grid.thumbnail,
+      .folder-list.thumbnail,
+      .editor-body {
+        grid-template-columns: 1fr;
+      }
+
+      .rail {
+        padding: 12px;
+        flex-direction: row;
+        justify-content: flex-start;
+        overflow: auto;
+      }
+
+      .rail-spacer {
+        display: none;
+      }
+
+      .thumbs,
+      .editor-rail {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="window">
+      <div class="window-bar">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <div class="doc-tabs" id="docTabs">
+          <div class="doc-tab home-tab active" id="homeTab" data-screen="home">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          </div>
+          <div class="doc-tab file-tab" id="fileTab" style="display:none;">
+            <span id="windowTitle">LynxPDF 新用户指南 v1.6.6</span>
+            <button class="tab-close" data-screen="home">×</button>
+          </div>
+          <button class="tab-add-btn">+</button>
+        </div>
+        <div class="window-right">
+          <div class="wintool-icon">≡</div>
+          <span id="levelBadge" style="display:none;"></span>
+          <button class="bell-btn" id="bellBtn" title="通知">🔔</button>
+          <div class="avatar-btn" id="avatarBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+        </div>
+      </div>
+
+      <div class="app">
+        <aside class="rail" id="rail"></aside>
+        <main class="content" id="screen"></main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile popup -->
+  <div class="profile-popup" id="profilePopup" style="display:none;">
+    <div class="profile-popup-head">
+      <div class="profile-avatar-lg"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+      <div class="profile-info">
+        <div class="profile-name-row">
+          <span class="profile-name">刘佳</span>
+          <span class="profile-role">管理员</span>
+        </div>
+        <span class="profile-plan">企业版</span>
+        <span class="profile-email">liujia@kdanmobile.com</span>
+      </div>
+    </div>
+    <div class="profile-popup-body">
+      <div class="profile-item" id="changePassword">
+        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="9" width="12" height="9" rx="1.5"/><path d="M7 9V6a3 3 0 016 0v3"/><circle cx="10" cy="14" r="1.2" fill="currentColor"/></svg>
+        修改密码
+      </div>
+      <div class="profile-item danger" id="logoutBtn">
+        <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 15l4-5-4-5"/><path d="M17 10H8"/><path d="M8 3H4v14h4"/></svg>
+        登出
+      </div>
+    </div>
+  </div>
+
+  <!-- Tools manage modal (drag & drop) -->
+  <div class="modal-overlay" id="toolsModal" style="display:none;">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <h3>管理快捷工具</h3>
+          <p>拖拽工具到上方区域，展示在首页快捷入口</p>
+        </div>
+        <button class="modal-close" id="toolsModalClose">×</button>
+      </div>
+      <div class="modal-scroll" id="toolsModalBody">
+        <!-- rendered by JS -->
+      </div>
+      <div class="modal-foot">
+        <button class="secondary" id="toolsModalCancel">取消</button>
+        <button class="primary" id="toolsModalApply">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const modules = {
+      annotation: {
+        title: '注释',
+        figure: 'Mark',
+        source: 'LynxPDF - 注释（v1.6.0）',
+        summary: '高亮、批注、图章等审阅能力。',
+        tools: [
+          { name: '高亮', desc: '快速标注重点内容。' },
+          { name: '便签批注', desc: '针对页面区域添加评论。' },
+          { name: '图章', desc: '应用审核状态图章。' }
+        ]
+      },
+      edit: {
+        title: '内容编辑',
+        figure: 'Edit',
+        source: 'LynxPDF - 内容编辑（v1.6.0）',
+        summary: '文本、图像与 OCR 校正能力。',
+        tools: [
+          { name: '编辑文本', desc: '修改文本内容与段落。' },
+          { name: '添加图像', desc: '插入图片与标识。' },
+          { name: 'OCR 校正', desc: '针对扫描件执行识别。' }
+        ]
+      },
+      page: {
+        title: '页面编辑',
+        figure: 'Page',
+        source: 'LynxPDF - 页面编辑（v1.6.0）',
+        summary: '插入、提取、替换与重排页面。',
+        tools: [
+          { name: '提取页面', desc: '按页码范围导出新文件。' },
+          { name: '插入页面', desc: '插入空白页或其他文件。' },
+          { name: '重排顺序', desc: '调整缩略图顺序。' }
+        ]
+      },
+      form: {
+        title: '表单',
+        figure: 'Form',
+        source: 'LynxPDF - 表单（v1.6.0）',
+        summary: '创建字段并组织表单结构。',
+        tools: [
+          { name: '文本字段', desc: '创建单行和多行字段。' },
+          { name: '复选框', desc: '批量添加勾选项。' },
+          { name: '签名域', desc: '为签署流程预留区域。' }
+        ]
+      },
+      convert: {
+        title: '转档',
+        figure: 'Word',
+        source: 'LynxPDF - 转档（v1.6.0）',
+        summary: '转 Word、PPT、图片与 PDF。',
+        tools: [
+          { name: '转 Word', desc: '输出可编辑 Word。' },
+          { name: '转 PPT', desc: '按演示稿结构输出。' },
+          { name: '图片转 PDF', desc: '从图片生成 PDF。' }
+        ]
+      },
+      protect: {
+        title: '保护',
+        figure: 'Safe',
+        source: 'LynxPDF - 保护（v1.6.0）',
+        summary: '密码、权限与水印能力。',
+        tools: [
+          { name: '密码加密', desc: '设置打开密码。' },
+          { name: '权限控制', desc: '限制复制与打印。' },
+          { name: '批量水印', desc: '批量添加水印。' }
+        ]
+      },
+      tools: {
+        title: '工具',
+        figure: 'Tool',
+        source: 'LynxPDF - 工具（v1.6.0）',
+        summary: '合并、压缩、提取等常用工具。',
+        tools: [
+          { name: '合并文件', desc: '合并多个 PDF。' },
+          { name: '压缩', desc: '降低文件大小。' },
+          { name: '提取', desc: '从当前文件提取页。' }
+        ]
+      }
+    };
+
+    const recentDocs = [
+      { name: 'LynxPDF 新用户指南 v1.6.6.pdf', type: 'blue', updated: '2026/02/05 16:49', source: '本地文件', size: '1.4 M' },
+      { name: 'JWZG_LANHU_20260312_122278.pdf', type: 'gray', updated: '2026/03/12 11:59', source: '最近文件', size: '715.0 K' },
+      { name: 'PDF中AI生态的研究.pdf', type: 'green', updated: '2026/03/09 15:46', source: '最近文件', size: '4.8 M' },
+      { name: 'LynxPDF 新用户指南 v1.6.6.pdf', type: 'blue', updated: '2026/02/05 16:49', source: '最近文件', size: '1.4 M' },
+      { name: '2026年2月考勤汇总表.pdf', type: 'gray', updated: '2026/03/03 16:11', source: '最近文件', size: '89.0 K' },
+      { name: '出海方案评审纪要.pdf', type: 'gray', updated: '2025/03/14 10:22', source: '团队共享', size: '520.0 K' }
+    ];
+
+    const recentFolders = [
+      { name: 'Downloads', path: '/Users/kdan/Downloads', count: '36 个文件夹' },
+      { name: '月度考勤汇总表', path: '/WeDrive/凯钉软件/月度考勤汇总表', count: '12 个文件夹' },
+      { name: '2026-02', path: '/Caches/Files/2026-02', count: '8 个文件夹' },
+      { name: '2026-03', path: '/Caches/Files/2026-03', count: '15 个文件夹' },
+      { name: '2025-12', path: '/Caches/Files/2025-12', count: '21 个文件夹' },
+      { name: '2025-05', path: '/Caches/Files/2025-05', count: '9 个文件夹' },
+      { name: '2026-01', path: '/Caches/Files/2026-01', count: '18 个文件夹' },
+      { name: '2025-08', path: '/Caches/Files/2025-08', count: '11 个文件夹' },
+      { name: '2025-03', path: '/Caches/Files/2025-03', count: '6 个文件夹' }
+    ];
+
+    const createPdfEntries = [
+      { key: 'blank', title: 'Blank PDF', desc: '从空白文档开始创建。' },
+      { key: 'scanner', title: 'From Scanner', desc: '从扫描设备导入。' },
+      { key: 'web', title: 'From Web', desc: '从网页保存为 PDF。' },
+      { key: 'office', title: 'From Office', desc: '将 Office 文件转换为 PDF。' }
+    ];
+
+    const quickTools = [
+      { label: '管理控制台', color: '#f97316', icon: `<svg viewBox="0 0 20 20" fill="#fff"><rect x="2" y="12" width="4" height="6" rx=".5"/><rect x="8" y="6" width="4" height="12" rx=".5"/><rect x="14" y="9" width="4" height="9" rx=".5"/></svg>`, module: 'tools', tool: '合并文件', badge: 'NEW' },
+      { label: '合并',       color: '#f97316', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h5v8H3zm9 0h5v8h-5z"/><path d="M6 11v3m8-3v3M6 14h8M10 14v3"/></svg>`, module: 'tools', tool: '合并文件' },
+      { label: '水印',       color: '#ec4899', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><circle cx="10" cy="7.5" r="4.5"/><path d="M7 7.5h6M10 3.5v8"/><rect x="6" y="14" width="8" height="3.5" rx=".5"/></svg>`, module: 'protect', tool: '批量水印' },
+      { label: '批量处理',   color: '#ec4899', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="6" width="11" height="12" rx="1"/><path d="M7 4h9M9 2h7"/></svg>`, module: 'tools', tool: '压缩', badge: 'NEW' },
+      { label: '转档',       color: '#8b5cf6', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h14M14 4l3 3-3 3M17 13H3M6 10l-3 3 3 3"/></svg>`, module: 'convert', tool: '转 Word', badge: 'NEW' },
+      { label: '压缩',       color: '#8b5cf6', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h7l-3 6h6L6 18l2-7H5z"/></svg>`, module: 'tools', tool: '压缩' },
+      { label: '提取',       color: '#06b6d4', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12v5H3V3h7"/><path d="M11 3h6v6"/><path d="M17 3l-8 8"/></svg>`, module: 'tools', tool: '提取' },
+      { label: 'PDF转PPT',   color: '#f97316', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="16" height="11" rx="1"/><path d="M8 14l-2 3m10-3 2 3"/><path d="M6 8.5h4a2 2 0 000-4H6v7"/></svg>`, module: 'convert', tool: '转 PPT' },
+      { label: '安全',       color: '#10b981', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2L3 5v5c0 4.5 7 8 7 8s7-3.5 7-8V5z"/></svg>`, module: 'protect', tool: '密码加密' },
+      { label: '图片转PDF',  color: '#3b82f6', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="13" height="11" rx="1"/><path d="M2 10l3-3 3 2 2-2 3 3"/><circle cx="13" cy="5.5" r="1.5" fill="#fff" stroke="none"/><path d="M14 11v6h4v-6zM14 14h4"/></svg>`, module: 'tools', tool: '提取' },
+      { label: 'PDF转Word',  color: '#2563eb', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H5v16h10V6z"/><path d="M13 2v4h4"/><path d="M6 12l2 4 2-4 2 4 2-4"/></svg>`, module: 'convert', tool: '转 Word' },
+      { label: '对比',       color: '#f59e0b', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><rect x="2" y="4" width="6.5" height="12" rx="1"/><rect x="11.5" y="4" width="6.5" height="12" rx="1"/><path d="M9 10h2"/></svg>`, module: 'tools', tool: '合并文件' },
+      { label: 'PDF转Excel', color: '#10b981', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="2" width="16" height="16" rx="1"/><path d="M8 2v16M2 8h16M2 13h16"/></svg>`, module: 'convert', tool: '转 Word' },
+      { label: '插入',       color: '#3b82f6', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H5v16h10V6z"/><path d="M13 2v4h4"/><path d="M8 11h4M10 9v4"/></svg>`, module: 'page', tool: '插入页面' },
+      { label: 'OCR',        color: '#14b8a6', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M3 5V3h4M17 5V3h-4M3 15v2h4M17 15v2h-4"/><path d="M6 8h8M6 10.5h5M6 13h7"/></svg>`, module: 'edit', tool: 'OCR 校正' },
+      { label: '打印',       color: '#06b6d4', icon: `<svg viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7V3h8v4"/><rect x="2" y="7" width="16" height="7" rx="1"/><path d="M6 11h8v6H6z"/><circle cx="15" cy="10.5" r=".8" fill="#fff" stroke="none"/></svg>`, module: 'tools', tool: '合并文件', badge: 'NEW' },
+    ];
+
+    const railItems = [
+      { label: 'Home', screen: 'home' },
+      { label: 'Doc', screen: 'workspace' },
+      { label: 'AI', screen: 'pdf-ai' }
+    ];
+
+    const state = {
+      screen: 'home',
+      docView: 'thumbnail',
+      folderView: 'list',
+      recentHomeTab: 'files',
+      selectedDoc: recentDocs[0].name,
+      moduleKey: 'annotation',
+      toolName: '高亮',
+      page: 5,
+      launchMode: 'open',
+      homeCreate: 'blank',
+      quickCollapsed: false,
+      showProfile: false,
+      showToolsModal: false,
+      pinnedTools: [0, 1, 2, 3, 4, 5, 6, 7]  // indices into quickTools, order matters
+    };
+
+    const screen = document.getElementById('screen');
+    const rail = document.getElementById('rail');
+    const levelBadge = document.getElementById('levelBadge');
+
+    function currentModule() {
+      return modules[state.moduleKey];
+    }
+
+    function currentTool() {
+      const module = currentModule();
+      return module.tools.find(item => item.name === state.toolName) || module.tools[0];
+    }
+
+    function taskName() {
+      const names = {
+        '高亮': '高亮重点内容',
+        '便签批注': '添加便签批注',
+        '图章': '应用审核图章',
+        '编辑文本': '编辑文本内容',
+        '添加图像': '添加图像素材',
+        'OCR 校正': '执行 OCR 校正',
+        '提取页面': '提取指定页面',
+        '插入页面': '插入新页面',
+        '重排顺序': '重排页面顺序',
+        '文本字段': '创建文本字段',
+        '复选框': '创建复选框',
+        '签名域': '创建签名域',
+        '转 Word': '转换为 Word',
+        '转 PPT': '转换为 PPT',
+        '图片转 PDF': '图片生成 PDF',
+        '密码加密': '设置文档密码',
+        '权限控制': '调整文档权限',
+        '批量水印': '批量添加水印',
+        '合并文件': '合并多个文件',
+        '压缩': '压缩文档体积',
+        '提取': '提取文档页面'
+      };
+      return names[state.toolName] || state.toolName;
+    }
+
+    function taskOutput() {
+      const outputs = {
+        '高亮': '输出一份带高亮标记的新 PDF',
+        '便签批注': '输出一份带批注的新 PDF',
+        '图章': '输出一份带图章的新 PDF',
+        '编辑文本': '输出已编辑 PDF',
+        '添加图像': '输出已插图 PDF',
+        'OCR 校正': '输出可检索 PDF',
+        '提取页面': '输出新的子文档 PDF',
+        '插入页面': '输出插入后的 PDF',
+        '重排顺序': '输出重排后的 PDF',
+        '文本字段': '输出可填写表单 PDF',
+        '复选框': '输出带表单字段 PDF',
+        '签名域': '输出可签署 PDF',
+        '转 Word': '输出 Word 文件',
+        '转 PPT': '输出 PPT 文件',
+        '图片转 PDF': '输出新的 PDF 文件',
+        '密码加密': '输出受保护 PDF',
+        '权限控制': '输出受权限限制 PDF',
+        '批量水印': '输出带水印文件包',
+        '合并文件': '输出合并后的 PDF',
+        '压缩': '输出压缩后的 PDF',
+        '提取': '输出提取后的 PDF'
+      };
+      return outputs[state.toolName] || '输出处理结果文件';
+    }
+
+    function inspectorFields() {
+      const fields = {
+        '高亮': [
+          ['颜色', 'Highlight Yellow'],
+          ['透明度', '35%'],
+          ['作者', 'Kdan Team']
+        ],
+        '便签批注': [
+          ['状态', 'Open'],
+          ['作者', 'Kdan Team'],
+          ['回复', '0 comment']
+        ],
+        '图章': [
+          ['图章', 'Approved'],
+          ['颜色', 'Red'],
+          ['时间', '2026-03-19']
+        ],
+        '编辑文本': [
+          ['字体', 'Arial'],
+          ['字号', '14 pt'],
+          ['对齐', 'Left']
+        ],
+        '添加图像': [
+          ['尺寸', '240 x 120'],
+          ['透明度', '100%'],
+          ['排列', 'Front']
+        ],
+        'OCR 校正': [
+          ['语言', 'Chinese + English'],
+          ['模式', 'Balanced'],
+          ['输出', 'Searchable PDF']
+        ],
+        '提取页面': [
+          ['范围', '3-5'],
+          ['模式', 'Extract'],
+          ['输出', 'New Document']
+        ],
+        '插入页面': [
+          ['位置', 'After Page 5'],
+          ['来源', 'Blank Page'],
+          ['尺寸', 'A4']
+        ],
+        '重排顺序': [
+          ['当前页', 'Page 5'],
+          ['目标位', 'After Page 6'],
+          ['模式', 'Drag Sort']
+        ],
+        '文本字段': [
+          ['名称', 'TextField_01'],
+          ['必填', 'No'],
+          ['字号', '12 pt']
+        ],
+        '复选框': [
+          ['名称', 'Check_01'],
+          ['默认', 'Unchecked'],
+          ['组', 'Agreement']
+        ],
+        '签名域': [
+          ['名称', 'Signature_01'],
+          ['签署者', 'Any Recipient'],
+          ['锁定', 'On Sign']
+        ],
+        '转 Word': [
+          ['模式', 'Editable'],
+          ['识别', 'OCR On'],
+          ['布局', 'Keep Layout']
+        ],
+        '转 PPT': [
+          ['模式', 'Slide Split'],
+          ['识别', 'OCR On'],
+          ['输出', '.pptx']
+        ],
+        '图片转 PDF': [
+          ['纸张', 'A4'],
+          ['边距', 'Normal'],
+          ['方向', 'Portrait']
+        ],
+        '密码加密': [
+          ['打开密码', 'Enabled'],
+          ['打印', 'Forbidden'],
+          ['复制', 'Forbidden']
+        ],
+        '权限控制': [
+          ['编辑', 'Not Allowed'],
+          ['打印', 'Low Resolution'],
+          ['注释', 'Allowed']
+        ],
+        '批量水印': [
+          ['内容', 'CONFIDENTIAL'],
+          ['透明度', '20%'],
+          ['位置', 'Center']
+        ],
+        '合并文件': [
+          ['文件数', '3 files'],
+          ['排序', 'Manual'],
+          ['书签', 'Keep']
+        ],
+        '压缩': [
+          ['级别', 'Medium'],
+          ['图像', 'Downsample'],
+          ['兼容性', 'PDF 1.7']
+        ],
+        '提取': [
+          ['范围', 'Current Selection'],
+          ['模式', 'Extract'],
+          ['输出', 'Single PDF']
+        ]
+      };
+
+      return fields[state.toolName] || [['属性', 'Default'], ['模式', 'Standard'], ['输出', 'PDF']];
+    }
+
+    function setState(patch) {
+      Object.assign(state, patch);
+      render();
+    }
+
+    function openWorkspace(moduleKey, toolName, docName) {
+      setState({
+        screen: 'workspace',
+        moduleKey,
+        toolName,
+        selectedDoc: docName || state.selectedDoc
+      });
+    }
+
+    function renderRail() {
+      rail.innerHTML = `
+        <div class="logo">LP</div>
+        ${railItems.map(item => `
+          <button class="rail-btn ${state.screen === item.screen ? 'active' : ''}" data-screen="${item.screen}">${item.label}</button>
+        `).join('')}
+        <div class="rail-spacer"></div>
+        <button class="rail-btn" data-screen="home">设置</button>
+      `;
+    }
+
+    function renderCreateNote() {
+      const notes = {
+        blank: {
+          title: 'Create PDF',
+          text: 'Blank document'
+        },
+        scanner: {
+          title: 'From Scanner',
+          text: 'Import from scanner'
+        },
+        web: {
+          title: 'From Web',
+          text: 'Save webpage as PDF'
+        },
+        office: {
+          title: 'Office to PDF',
+          text: 'Convert Office file'
+        }
+      };
+
+      const note = notes[state.homeCreate] || notes.blank;
+      return `
+        <div class="home-note">
+          <strong>${note.title}</strong>
+          <div class="card-copy">${note.text}</div>
+        </div>
+      `;
+    }
+
+    function renderFolderSection() {
+      if (state.docView === 'thumbnail') {
+        return `
+          <div class="folder-list thumbnail">
+            ${recentFolders.map(folder => `
+              <div class="folder-card-thumb">
+                <div class="folder-thumb-large"></div>
+                <span>${folder.name}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="folder-list list-mode">
+          ${recentFolders.map(folder => `
+            <div class="folder-row">
+              <div class="folder-row-icon"></div>
+              <span class="folder-row-name">${folder.path}</span>
+              <button class="doc-row-more">···</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderRecentHomePanel() {
+      if (state.recentHomeTab === 'folders') {
+        return renderFolderSection();
+      }
+
+      if (state.docView === 'list') {
+        return `
+          <div class="doc-grid list">
+            ${recentDocs.map(doc => `
+              <div class="doc-row ${doc.name === state.selectedDoc ? 'active' : ''}" data-open-doc="${doc.name}">
+                <div class="doc-row-thumb ${doc.type === 'blue' ? 'blue' : doc.type === 'green' ? 'green' : ''}"></div>
+                <span class="doc-row-name">${doc.name}</span>
+                <span class="doc-row-date">${doc.updated}</span>
+                <span class="doc-row-size">${doc.size}</span>
+                <button class="doc-row-more">···</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="doc-grid thumbnail">
+          ${recentDocs.map(doc => `
+            <div class="doc-card ${doc.name === state.selectedDoc ? 'active' : ''}" data-open-doc="${doc.name}">
+              <div class="doc-preview ${doc.type === 'blue' ? 'blue' : doc.type === 'green' ? 'green' : ''}"></div>
+              <strong>${doc.name}</strong>
+              <div class="doc-meta">
+                <span class="mini-copy">${doc.updated}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderHome() {
+      return `
+        <div class="page">
+          <div class="home-frame">
+            <div class="home-left">
+              <button class="home-open-btn" data-home-action="open">打开PDF</button>
+              <button class="home-create-btn" data-create-entry="blank">创建 PDF ▾</button>
+            </div>
+
+            <div class="home-main-panel">
+              <div class="home-action-panel">
+                <div class="home-action-head">
+                  <h3>快捷入口</h3>
+                  <div class="ha-btns">
+                    <button class="ha-btn ${state.quickCollapsed ? 'active' : ''}" id="collapseQuickBtn" title="折叠工具">&#8801;</button>
+                    <button class="ha-btn" id="toolsSettingsBtn" title="管理工具">&#9881;</button>
+                  </div>
+                </div>
+                <div class="quick-grid ${state.quickCollapsed ? 'collapsed' : ''}">
+                  ${(state.pinnedTools || quickTools.map((_,i)=>i))
+                      .map(i => quickTools[i]).filter(Boolean)
+                      .map(item => `
+                    <div class="quick-card" data-quick-module="${item.module}" data-quick-tool="${item.tool}">
+                      <div class="qc-icon" style="background:${item.color}">${item.icon}</div>
+                      <div class="qc-body">
+                        <strong>${item.label}${item.badge ? `<span class="qc-badge">${item.badge}</span>` : ''}</strong>
+                        ${item.desc ? `<p>${item.desc}</p>` : ''}
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="home-side-panel home-recent-panel">
+                <div class="home-side-head">
+                  <div class="recent-switch">
+                    <button class="recent-tab ${state.recentHomeTab === 'files' ? 'active' : ''}" data-recent-home-tab="files">最近文件</button>
+                    <button class="recent-tab ${state.recentHomeTab === 'folders' ? 'active' : ''}" data-recent-home-tab="folders">最近文件夹</button>
+                  </div>
+                  <div class="view-toggle">
+                    <button class="toggle ${state.docView === 'thumbnail' ? 'active' : ''}" data-doc-view="thumbnail">缩略图</button>
+                    <button class="toggle ${state.docView === 'list' ? 'active' : ''}" data-doc-view="list">列表</button>
+                  </div>
+                </div>
+                ${renderRecentHomePanel()}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRecents() {
+      return `
+        <div class="page">
+          <div class="topbar">
+            <div class="page-title">
+              <h2>Recent Files</h2>
+              <p>从首页 recent files / recent folders 进入，作为一级过渡页继续打开文档。</p>
+            </div>
+            <div class="toolbar">
+              <button class="secondary" data-screen="home">Back Home</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="doc-grid list">
+              ${recentDocs.map(doc => `
+                <div class="doc-card ${doc.name === state.selectedDoc ? 'active' : ''}" data-open-doc="${doc.name}">
+                  <strong>${doc.name}</strong>
+                  <div class="doc-meta">
+                    <span class="mini-copy">${doc.source}</span>
+                    <span class="mini-copy">${doc.updated}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWorkspace() {
+      const module = currentModule();
+      const tool = currentTool();
+      const moduleOrder = [
+        ['annotation','注释'], ['edit','编辑'], ['page','页面'],
+        ['form','创建表单'], ['form-fill','表单填写'], ['convert','转档'],
+        ['protect','安全'], ['tools','工具']
+      ];
+
+      const annotTools = [
+        { cls: 'yellow', t: 'A', tip: '高亮' },
+        { cls: 'red-t',  t: 'A', tip: '颜色标注' },
+        { cls: 'blue-t', t: 'A', tip: '字体颜色' },
+        { cls: 'stroke-t', t: 'A', tip: '删除线' },
+        { cls: '', t: 'T', tip: '文本工具' },
+        { cls: '', t: '▬', tip: '下划线' },
+        { cls: '', t: '∕', tip: '斜线' },
+        { cls: '', t: '◆', tip: '标注形状' },
+        { cls: '', t: '□', tip: '矩形' },
+        { cls: '', t: '○', tip: '圆形' },
+        { cls: '', t: '/', tip: '线条' },
+        { cls: '', t: '−', tip: '直线' },
+        { cls: '', t: '↔', tip: '标尺' },
+        { cls: '', t: '⇩', tip: '图章' },
+        { cls: '', t: '✉', tip: '便笺' },
+        { cls: '', t: '◉', tip: 'OCR' }
+      ];
+
+      const pages = Array.from({length: 7}, (_, i) => i + 1);
+
+      return `
+        <div class="ws-shell" style="height:100%;display:flex;flex-direction:column;">
+
+          <!-- Module tab bar -->
+          <div class="ws-module-bar">
+            <div class="ws-tabs">
+              ${moduleOrder.map(([key, label]) => `
+                <button class="ws-tab ${state.moduleKey === key ? 'active' : ''}" data-module="${key}">${label}</button>
+              `).join('')}
+            </div>
+            <div class="ws-module-acts">
+              <button class="ws-act-btn" title="撤销">↩</button>
+              <button class="ws-act-btn" title="重做">↪</button>
+              <button class="ws-act-btn" title="打印">&#128438;</button>
+              <button class="ws-act-btn" title="分享">&#8679;</button>
+              <button class="ws-act-btn" title="窗口" data-screen="home">☰</button>
+            </div>
+          </div>
+
+          <!-- Tool icon bar -->
+          <div class="ws-tool-bar">
+            <button class="ws-tool-btn active" title="选择工具">&#9654;</button>
+            <button class="ws-tool-btn" title="选择">&#9643;</button>
+            <button class="ws-tool-btn" title="缩小">−</button>
+            <span style="font-size:12px;color:var(--muted);padding:0 2px;">81%</span>
+            <button class="ws-tool-btn" title="放大">+</button>
+            <div class="ws-tool-sep"></div>
+            ${annotTools.map(t => `<button class="ws-tool-btn ${t.cls}" title="${t.tip}">${t.t}</button>`).join('')}
+          </div>
+
+          <!-- Body -->
+          <div class="ws-body">
+
+            <!-- Left icon rail -->
+            <div class="ws-icon-rail">
+              <button class="ws-icon-btn" title="搜索">&#128269;</button>
+              <button class="ws-icon-btn active" title="缩略图">&#9783;</button>
+              <button class="ws-icon-btn" title="书签">&#128278;</button>
+              <button class="ws-icon-btn" title="注释">&#128172;</button>
+              <button class="ws-icon-btn" title="附件">&#128206;</button>
+              <button class="ws-icon-btn" title="签名">&#10003;</button>
+            </div>
+
+            <!-- Thumbnail panel -->
+            <div class="ws-thumb-panel">
+              <div class="ws-thumb-head">缩略图</div>
+              ${pages.map(p => `
+                <div class="ws-thumb-item ${p === state.page ? 'active' : ''}" data-page="${p}">
+                  <div class="ws-thumb-img" style="${p === 1 ? 'background:linear-gradient(180deg,#1e3bb8 0%,#3058d4 100%)' : ''}"></div>
+                  <span class="ws-thumb-num">${p + 2}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Canvas -->
+            <div class="ws-canvas">
+              <div class="ws-page">
+                <div class="ws-page-title">OCR技术革新</div>
+                <div class="ws-page-body">
+                  <div class="ws-line h" style="width:52%;"></div>
+                  <div class="ws-line" style="width:88%;"></div>
+                  <div class="ws-line" style="width:82%;"></div>
+                  <div class="ws-line h" style="width:96%;margin:4px 0;"></div>
+                  <div class="ws-line" style="width:90%;"></div>
+                  <div class="ws-line" style="width:76%;"></div>
+                </div>
+                <div class="ws-page-fig"></div>
+                <div class="ws-sub-title">直接编辑扫描版PDF</div>
+                <div class="ws-page-body">
+                  <div class="ws-line" style="width:95%;"></div>
+                  <div class="ws-line" style="width:88%;"></div>
+                  <div class="ws-line" style="width:72%;"></div>
+                </div>
+                <div class="ws-sub-title">图像校正</div>
+                <div class="ws-page-body">
+                  <div class="ws-line" style="width:92%;"></div>
+                  <div class="ws-line" style="width:80%;"></div>
+                  <div class="ws-line" style="width:85%;"></div>
+                </div>
+                <div class="ws-sub-title">将图片转换为可编辑 PDF</div>
+                <div class="ws-page-body">
+                  <div class="ws-line" style="width:94%;"></div>
+                  <div class="ws-line" style="width:77%;"></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Status bar -->
+          <div class="ws-statusbar">
+            <div class="ws-status-left">
+              <span>LynxPDF - 内容编辑（v1.6.0）</span>
+              <span>Page ${state.page} / 22</span>
+              <span>English + Chinese</span>
+            </div>
+            <div class="ws-status-right">
+              <span>Selection Mode</span>
+              <span>Fit Width • 81%</span>
+              <button class="ws-act-btn" data-screen="config" style="pointer-events:all;">运行工具</button>
+            </div>
+          </div>
+
+          <!-- Page nav (absolute over thumb panel bottom) -->
+          <div class="ws-page-nav">
+            <button class="ws-pn-btn" data-page="${Math.max(1, state.page - 1)}">&#8743;</button>
+            <div class="ws-pn-val">${state.page}</div>
+            <div class="ws-pn-total">22</div>
+            <button class="ws-pn-btn" data-page="${Math.min(22, state.page + 1)}">&#8744;</button>
+          </div>
+
+        </div>
+      `;
+    }
+
+    function renderConfig() {
+      const module = currentModule();
+      const tool = currentTool();
+      return `
+        <div class="page">
+          <div class="topbar">
+            <div class="page-title">
+              <h2>${tool.name} 配置</h2>
+              <p>从工作区右侧工具进入的三级页，用于参数确认与执行前校验。</p>
+            </div>
+            <div class="toolbar">
+              <button class="secondary" data-screen="workspace">返回工作区</button>
+            </div>
+          </div>
+
+          <div class="config-layout">
+            <div class="panel config-stack">
+              <div class="banner info">将对 ${state.selectedDoc} 执行“${tool.name}”，执行前保留文件上下文与当前模块。</div>
+              <div class="task-list">
+                <div class="step"><div class="step-index">1</div><div><strong>目标文件</strong><div class="card-copy">${state.selectedDoc}</div></div></div>
+                <div class="step"><div class="step-index">2</div><div><strong>执行动作</strong><div class="card-copy">${tool.desc}</div></div></div>
+                <div class="step"><div class="step-index">3</div><div><strong>预期输出</strong><div class="card-copy">${taskOutput()}</div></div></div>
+              </div>
+              <div class="action-row">
+                <button class="secondary" data-screen="workspace">取消</button>
+                <button class="primary" data-screen="processing">开始执行</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="section-title">
+                <h3>任务摘要</h3>
+                <p>使用与当前工作区一致的文件、模块和工具上下文。</p>
+              </div>
+              <div class="meta-grid">
+                <div>模块</div><div>${module.title}</div>
+                <div>工具</div><div>${tool.name}</div>
+                <div>任务名</div><div>${taskName()}</div>
+                <div>结果</div><div>${taskOutput()}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderProcessing() {
+      const module = currentModule();
+      const tool = currentTool();
+      return `
+        <div class="page">
+          <div class="topbar">
+            <div class="page-title">
+              <h2>任务执行中</h2>
+              <p>保留为独立任务态页面，便于串起三级流程。</p>
+            </div>
+            <div class="toolbar">
+              <button class="secondary" data-screen="workspace">返回工作区</button>
+            </div>
+          </div>
+
+          <div class="task-layout">
+            <div class="panel">
+              <div class="banner info">正在对 ${state.selectedDoc} 执行“${tool.name}”。</div>
+              <div class="progress"><span></span></div>
+              <div class="mini-copy">当前阶段：已完成文档加载与参数解析，正在生成输出文件。</div>
+              <div class="task-list" style="margin-top: 16px;">
+                <div class="step"><div class="step-index">1</div><div><strong>读取文档结构</strong><div class="card-copy">已加载页结构与权限信息。</div></div></div>
+                <div class="step"><div class="step-index">2</div><div><strong>应用任务参数</strong><div class="card-copy">已根据 ${tool.name} 写入处理参数。</div></div></div>
+                <div class="step"><div class="step-index">3</div><div><strong>生成结果文件</strong><div class="card-copy">正在输出 ${taskOutput()}。</div></div></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="section-title">
+                <h3>${taskName()}</h3>
+                <p>任务态继续沿用工作区来源，不单独创造新信息架构。</p>
+              </div>
+              <div class="meta-grid">
+                <div>来源模块</div><div>${module.title}</div>
+                <div>目标文件</div><div>${state.selectedDoc}</div>
+                <div>输出类型</div><div>${taskOutput()}</div>
+              </div>
+              <div class="action-row" style="margin-top: 16px;">
+                <button class="primary" data-screen="result">查看结果</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderResult() {
+      return `
+        <div class="page">
+          <div class="topbar">
+            <div class="page-title">
+              <h2>任务已完成</h2>
+              <p>结果页作为当前流程的收口页，支持继续处理或返回首页。</p>
+            </div>
+            <div class="toolbar">
+              <button class="secondary" data-screen="workspace">继续编辑</button>
+            </div>
+          </div>
+
+          <div class="result-layout">
+            <div class="panel result-list">
+              <div class="banner success">${taskName()} 已完成，系统已生成结果文件。</div>
+              <div class="result-card">
+                <strong>${state.selectedDoc.replace(/\.pdf$/i, '')}_result.pdf</strong>
+                <div class="card-copy">${taskOutput()}</div>
+              </div>
+              <div class="result-card">
+                <strong>${currentTool().name}_report.txt</strong>
+                <div class="card-copy">记录本次处理摘要、参数和状态。</div>
+              </div>
+              <div class="action-row">
+                <button class="secondary" data-screen="config">重新执行</button>
+                <button class="primary" data-screen="home">返回首页</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="section-title">
+                <h3>结果预览</h3>
+                <p>继续沿用 PDF 输出页的查看语义。</p>
+              </div>
+              <div class="result-preview">
+                <div class="preview-line strong"></div>
+                <div class="preview-line" style="width: 88%;"></div>
+                <div class="preview-line" style="width: 83%;"></div>
+                <div class="preview-line" style="width: 74%;"></div>
+                <div class="preview-line" style="width: 90%; margin-top: 18px;"></div>
+                <div class="preview-line" style="width: 72%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPdfAi() {
+      return `
+        <div class="page">
+          <div class="topbar">
+            <div class="page-title">
+              <h2>PDF AI</h2>
+              <p>保留 1.6.0 中的独立入口，但不在首页上额外扩展为新的信息结构。</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="create-grid">
+              <div class="tile"><strong>New Chat</strong><div class="card-copy">从当前文档开启 AI 对话。</div></div>
+              <div class="tile"><strong>Recent Chat</strong><div class="card-copy">继续上次上下文。</div></div>
+              <div class="tile"><strong>Upload PDF</strong><div class="card-copy">载入新的 PDF 文件。</div></div>
+              <div class="tile"><strong>Select Recent File</strong><div class="card-copy">从最近文档直接进入。</div></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openProfilePopup() {
+      const popup = document.getElementById('profilePopup');
+      if (!popup) return;
+      state.showProfile = !state.showProfile;
+      popup.style.display = state.showProfile ? 'block' : 'none';
+    }
+
+    function closeProfilePopup() {
+      const popup = document.getElementById('profilePopup');
+      if (popup) popup.style.display = 'none';
+      state.showProfile = false;
+    }
+
+    function openToolsModal() {
+      const modal = document.getElementById('toolsModal');
+      const body = document.getElementById('toolsModalBody');
+      if (!modal || !body) return;
+
+      let draft = [...state.pinnedTools];
+      let dragSrc = null;
+
+      function gripSVG() {
+        return `<svg class="mt-drag-handle" width="10" height="16" viewBox="0 0 10 16" fill="none">
+          <circle cx="3" cy="3"  r="1.5" fill="#b0b8cc"/><circle cx="7" cy="3"  r="1.5" fill="#b0b8cc"/>
+          <circle cx="3" cy="8"  r="1.5" fill="#b0b8cc"/><circle cx="7" cy="8"  r="1.5" fill="#b0b8cc"/>
+          <circle cx="3" cy="13" r="1.5" fill="#b0b8cc"/><circle cx="7" cy="13" r="1.5" fill="#b0b8cc"/>
+        </svg>`;
+      }
+
+      function cardHTML(idx, type, pos) {
+        const t = quickTools[idx];
+        return `<div class="mt-tool-card ${type}" draggable="true"
+          data-mt-idx="${idx}" data-mt-type="${type}" data-mt-pos="${pos}">
+          ${t.badge ? `<span class="mt-tool-badge">${t.badge}</span>` : ''}
+          <div class="mt-tool-icon" style="background:${t.color}">${t.icon}</div>
+          <span class="mt-tool-name">${t.label}</span>
+          ${gripSVG()}
+        </div>`;
+      }
+
+      function renderModalContent() {
+        const pinnedSet = new Set(draft);
+        const available = quickTools.map((_, i) => i).filter(i => !pinnedSet.has(i));
+        body.innerHTML = `
+          <div class="mt-hint">
+            <span class="mt-hint-i">i</span>
+            最多选择8个工具展示在首页。您可以通过拖拽来调整工具展现位置。
+          </div>
+          <div class="mt-pinned-zone" id="mtPinnedZone">
+            ${draft.map((idx, pos) => cardHTML(idx, 'pinned', pos)).join('')}
+          </div>
+          <div class="mt-avail-zone" id="mtAvailZone">
+            ${available.map((idx, pos) => cardHTML(idx, 'available', pos)).join('')}
+          </div>
+        `;
+        bindDrag();
+      }
+
+      function bindDrag() {
+        const pinnedZone = document.getElementById('mtPinnedZone');
+        const availZone  = document.getElementById('mtAvailZone');
+
+        body.querySelectorAll('.mt-tool-card').forEach(card => {
+          card.addEventListener('dragstart', e => {
+            dragSrc = { idx: +card.dataset.mtIdx, type: card.dataset.mtType, pos: +card.dataset.mtPos };
+            card.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+          });
+          card.addEventListener('dragend', () => {
+            dragSrc = null;
+            body.querySelectorAll('.mt-tool-card.dragging, .mt-tool-card.drag-target').forEach(c => {
+              c.classList.remove('dragging', 'drag-target');
+            });
+          });
+          // Drop on card: insert/reorder
+          card.addEventListener('dragover', e => {
+            e.preventDefault();
+            body.querySelectorAll('.mt-tool-card.drag-target').forEach(c => c.classList.remove('drag-target'));
+            if (!dragSrc || +card.dataset.mtIdx === dragSrc.idx) return;
+            card.classList.add('drag-target');
+          });
+          card.addEventListener('drop', e => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!dragSrc || +card.dataset.mtIdx === dragSrc.idx) return;
+            const targetType = card.dataset.mtType;
+            const targetPos  = +card.dataset.mtPos;
+            if (targetType === 'pinned') {
+              if (dragSrc.type === 'pinned') {
+                // reorder within pinned
+                draft.splice(dragSrc.pos, 1);
+                const ins = dragSrc.pos < targetPos ? targetPos - 1 : targetPos;
+                draft.splice(ins, 0, dragSrc.idx);
+              } else {
+                // move from available -> pinned
+                if (!draft.includes(dragSrc.idx)) {
+                  if (draft.length < 8) {
+                    draft.splice(targetPos, 0, dragSrc.idx); // insert when space available
+                  } else {
+                    draft.splice(targetPos, 1, dragSrc.idx); // replace target when zone is full
+                  }
+                }
+              }
+            } else {
+              // dropping onto available card
+              if (dragSrc.type === 'pinned') {
+                // remove from pinned
+                draft.splice(dragSrc.pos, 1);
+              }
+            }
+            dragSrc = null;
+            renderModalContent();
+          });
+        });
+
+        // Pinned zone backdrop: append
+        pinnedZone.addEventListener('dragover', e => {
+          e.preventDefault();
+          pinnedZone.classList.add('drag-over');
+        });
+        pinnedZone.addEventListener('dragleave', e => {
+          if (!pinnedZone.contains(e.relatedTarget)) pinnedZone.classList.remove('drag-over');
+        });
+        pinnedZone.addEventListener('drop', e => {
+          e.preventDefault();
+          pinnedZone.classList.remove('drag-over');
+          if (!dragSrc) return;
+          if (dragSrc.type === 'available' && draft.length < 8 && !draft.includes(dragSrc.idx)) {
+            draft.push(dragSrc.idx);
+            dragSrc = null;
+            renderModalContent();
+          } else if (dragSrc.type === 'pinned') {
+            // move to end
+            const item = draft.splice(dragSrc.pos, 1)[0];
+            draft.push(item);
+            dragSrc = null;
+            renderModalContent();
+          }
+        });
+
+        // Available zone backdrop: remove from pinned
+        availZone.addEventListener('dragover', e => { e.preventDefault(); });
+        availZone.addEventListener('drop', e => {
+          e.preventDefault();
+          if (!dragSrc) return;
+          if (dragSrc.type === 'pinned') {
+            draft.splice(dragSrc.pos, 1);
+            dragSrc = null;
+            renderModalContent();
+          }
+        });
+      }
+
+      renderModalContent();
+      modal.style.display = 'flex';
+      state.showToolsModal = true;
+
+      document.getElementById('toolsModalClose').onclick = closeToolsModal;
+      document.getElementById('toolsModalCancel').onclick = closeToolsModal;
+      document.getElementById('toolsModalApply').onclick = () => {
+        state.pinnedTools = [...draft];
+        closeToolsModal();
+        render();
+      };
+      modal.addEventListener('click', e => { if (e.target === modal) closeToolsModal(); }, { once: true });
+    }
+
+    function closeToolsModal() {
+      const modal = document.getElementById('toolsModal');
+      if (modal) modal.style.display = 'none';
+      state.showToolsModal = false;
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('[data-screen]').forEach(node => {
+        node.onclick = () => setState({ screen: node.dataset.screen });
+      });
+
+      const avatarBtn = document.getElementById('avatarBtn');
+      if (avatarBtn) avatarBtn.onclick = (e) => { e.stopPropagation(); openProfilePopup(); };
+
+      document.getElementById('collapseQuickBtn')?.addEventListener('click', (e) => {
+        setState({ quickCollapsed: !state.quickCollapsed });
+      });
+
+      document.getElementById('toolsSettingsBtn')?.addEventListener('click', (e) => {
+        openToolsModal();
+      });
+
+      const dismissProfile = (e) => {
+        if (!document.getElementById('profilePopup')?.contains(e.target) &&
+            !document.getElementById('avatarBtn')?.contains(e.target)) {
+          closeProfilePopup();
+          document.removeEventListener('click', dismissProfile);
+        }
+      };
+      if (state.showProfile) {
+        setTimeout(() => document.addEventListener('click', dismissProfile), 0);
+      }
+      if (document.getElementById('profilePopup')?.style.display === 'block') {
+        setTimeout(() => document.addEventListener('click', dismissProfile), 0);
+      }
+
+      document.querySelectorAll('[data-doc-view]').forEach(node => {
+        node.onclick = () => setState({ docView: node.dataset.docView });
+      });
+
+      document.querySelectorAll('[data-folder-view]').forEach(node => {
+        node.onclick = () => setState({ folderView: node.dataset.folderView });
+      });
+
+      document.querySelectorAll('[data-recent-home-tab]').forEach(node => {
+        node.onclick = () => setState({ recentHomeTab: node.dataset.recentHomeTab });
+      });
+
+      document.querySelectorAll('[data-home-action]').forEach(node => {
+        node.onclick = () => openWorkspace('annotation', '高亮', state.selectedDoc);
+      });
+
+      document.querySelectorAll('[data-open-doc]').forEach(node => {
+        node.onclick = () => openWorkspace('annotation', '高亮', node.dataset.openDoc);
+      });
+
+      document.querySelectorAll('[data-quick-module]').forEach(node => {
+        node.onclick = () => openWorkspace(node.dataset.quickModule, node.dataset.quickTool, state.selectedDoc);
+      });
+
+      document.querySelectorAll('[data-module]').forEach(node => {
+        node.onclick = () => {
+          const moduleKey = node.dataset.module;
+          openWorkspace(moduleKey, modules[moduleKey].tools[0].name, state.selectedDoc);
+        };
+      });
+
+      document.querySelectorAll('[data-tool]').forEach(node => {
+        node.onclick = () => setState({ toolName: node.dataset.tool });
+      });
+
+      document.querySelectorAll('[data-page]').forEach(node => {
+        node.onclick = () => setState({ page: Number(node.dataset.page) });
+      });
+
+      document.querySelectorAll('[data-create-entry]').forEach(node => {
+        node.onclick = () => setState({ homeCreate: node.dataset.createEntry });
+      });
+    }
+
+    function updateTabBar() {
+      const homeTab = document.getElementById('homeTab');
+      const fileTab = document.getElementById('fileTab');
+      const windowTitle = document.getElementById('windowTitle');
+      const isHome = (state.screen === 'home' || state.screen === 'recents' || state.screen === 'pdf-ai');
+
+      if (isHome) {
+        homeTab.classList.add('active');
+        fileTab.style.display = 'none';
+        fileTab.classList.remove('active');
+      } else {
+        homeTab.classList.remove('active');
+        const fname = state.selectedDoc || 'LynxPDF 新用户指南 v1.6.6';
+        windowTitle.textContent = fname;
+        fileTab.style.display = 'flex';
+        fileTab.classList.add('active');
+      }
+    }
+
+    function render() {
+      renderRail();
+      updateTabBar();
+
+      if (state.screen === 'home') {
+        screen.innerHTML = renderHome();
+      }
+
+      if (state.screen === 'recents') {
+        screen.innerHTML = renderRecents();
+      }
+
+      if (state.screen === 'workspace') {
+        screen.innerHTML = renderWorkspace();
+      }
+
+      if (state.screen === 'config') {
+        screen.innerHTML = renderConfig();
+      }
+
+      if (state.screen === 'processing') {
+        screen.innerHTML = renderProcessing();
+      }
+
+      if (state.screen === 'result') {
+        screen.innerHTML = renderResult();
+      }
+
+      if (state.screen === 'pdf-ai') {
+        screen.innerHTML = renderPdfAi();
+      }
+
+      bindEvents();
+    }
+
+    render();
+  </script>
+</body>
+</html>
